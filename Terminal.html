@@ -1,0 +1,1117 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Terminal Logistique Iveco WLS</title>
+    <style>
+        /* --- VARIABLES DE THÈME --- */
+        :root {
+            /* Thème Jour (Militaire / Pro) */
+            --bg-base: #e9ecef;
+            --bg-card: #ffffff;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --border: #ced4da;
+            
+            --primary: #343a40; /* Gris foncé */
+            --primary-light: #495057;
+            --success: #198754; /* Vert valide */
+            --danger: #dc3545;  /* Rouge alerte */
+            --warning: #ffc107; /* Jaune pause */
+            
+            --radius: 12px;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Thème Nuit / Tactique (Rouge strict) */
+        body.tactical-mode {
+            --bg-base: #000000;
+            --bg-card: #0a0000;
+            --text-main: #ff0000;
+            --text-muted: #aa0000;
+            --border: #ff0000;
+            
+            --primary: #330000;
+            --primary-light: #550000;
+            --success: #ff0000; /* Tout devient rouge */
+            --danger: #ff0000;
+            --warning: #ff0000;
+            
+            --shadow: 0 0 10px rgba(255,0,0,0.2);
+        }
+
+        /* --- STYLES GLOBAUX --- */
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s, color 0.3s;
+            overflow-x: hidden;
+        }
+
+        h2, h3, h4 { margin-top: 0; }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--bg-card);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .btn-tactical {
+            background: transparent;
+            border: 2px solid var(--text-main);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        /* --- ÉCRANS --- */
+        .screen {
+            display: none;
+            padding: 15px;
+            animation: fadeIn 0.3s ease-in-out;
+            padding-bottom: 100px; /* Espace pour les boutons fixes */
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- CARTES & CONTENEURS --- */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        /* --- FORMULAIRES & INPUTS --- */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+            background-color: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* --- SÉLECTEUR ÉQUIPAGE --- */
+        .crew-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .crew-radio { flex: 1; text-align: center; cursor: pointer; }
+        .crew-radio input { display: none; }
+        .crew-radio span {
+            display: block;
+            padding: 12px;
+            background-color: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .crew-radio input:checked + span {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        body.tactical-mode .crew-radio input:checked + span {
+            background-color: var(--text-main);
+            color: var(--bg-base);
+            border-color: var(--text-main);
+        }
+
+        /* --- TOGGLES (Interrupteurs) --- */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .toggle-row:last-child { border-bottom: none; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px; width: 20px;
+            left: 4px; bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--primary); }
+        body.tactical-mode input:checked + .slider { background-color: var(--text-main); }
+        body.tactical-mode .slider:before { background-color: var(--bg-base); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* --- JAUGE PTAC --- */
+        .ptac-container {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .ptac-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+
+        .ptac-status {
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background-color: var(--border);
+            border-radius: 10px;
+            margin-top: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--success);
+            width: 0%;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        /* --- BOUTONS --- */
+        button {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-warning { background-color: var(--warning); color: #000; }
+        .btn-outline { background-color: transparent; border: 2px solid var(--text-main); color: var(--text-main); }
+
+        body.tactical-mode button {
+            background-color: transparent;
+            border: 2px solid var(--text-main);
+            color: var(--text-main);
+        }
+
+        /* --- CHRONO --- */
+        .chrono-display {
+            font-size: 3.5rem;
+            font-family: monospace;
+            text-align: center;
+            font-weight: 300;
+            margin: 20px 0;
+            letter-spacing: -2px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            background-color: var(--success);
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        body.tactical-mode .status-badge { background-color: var(--text-main); color: var(--bg-base); }
+
+        /* --- GRILLE PM --- */
+        .pm-data {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pm-box {
+            background-color: var(--bg-base);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .pm-box span {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .pm-box strong { font-size: 1.2rem; }
+
+        /* --- ÉQUIPAGE MISSION --- */
+        .crew-member-card {
+            background-color: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            text-align: left;
+            position: relative;
+        }
+        .crew-member-card.is-driving {
+            border-color: var(--success);
+            box-shadow: 0 0 8px rgba(25, 135, 84, 0.3);
+        }
+        body.tactical-mode .crew-member-card.is-driving {
+            border-color: var(--text-main);
+            box-shadow: 0 0 8px rgba(255, 0, 0, 0.3);
+        }
+        .crew-badge {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+        }
+        .crew-badge.driving { background-color: var(--success); color: white; }
+        .crew-badge.resting { background-color: var(--text-muted); color: white; }
+        body.tactical-mode .crew-badge { background-color: var(--bg-base); color: var(--text-main); border: 1px solid var(--text-main); }
+        body.tactical-mode .crew-badge.driving { background-color: var(--text-main); color: var(--bg-base); }
+        .crew-stats { font-size: 0.85rem; margin-top: 10px; color: var(--text-muted); }
+        .btn-switch {
+            padding: 8px; font-size: 0.9rem; margin-top: 10px;
+        }
+
+        /* --- MODALE PERSONNALISÉE --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fadeIn 0.2s;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 400px;
+            margin: 0;
+            text-align: center;
+        }
+
+        /* Classes utilitaires de couleur */
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <!-- EN-TÊTE FIXE -->
+    <header>
+        <h2>WLS // LOG-TERM</h2>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-tactical" onclick="showHistory()">📜 ARCHIVES</button>
+            <button class="btn-tactical" onclick="toggleTacticalMode()">
+                <span id="tacticalIcon">🔴</span> TACTIQUE
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- ÉCRAN 1 : PRÉPARATION & CALCUL -->
+    <!-- ========================================== -->
+    <main id="screen-prep" class="screen active">
+        
+        <!-- SECTION ÉQUIPAGE -->
+        <div class="card">
+            <h3 class="card-title">1. Équipage</h3>
+            <div class="input-group">
+                <label>Nombre de conducteurs</label>
+                <div class="crew-selector">
+                    <label class="crew-radio">
+                        <input type="radio" name="crewCount" value="1" checked onchange="updateCrewInputs()">
+                        <span>1</span>
+                    </label>
+                    <label class="crew-radio">
+                        <input type="radio" name="crewCount" value="2" onchange="updateCrewInputs()">
+                        <span>2</span>
+                    </label>
+                    <label class="crew-radio">
+                        <input type="radio" name="crewCount" value="3" onchange="updateCrewInputs()">
+                        <span>3</span>
+                    </label>
+                </div>
+                
+                <div id="crewInputs">
+                    <input type="text" id="driver1" placeholder="Conducteur 1 (Ex: Sdt Müller)" oninput="validatePrep()" style="margin-bottom: 10px;">
+                    <input type="text" id="driver2" placeholder="Conducteur 2 (Ex: Cpl Dupont)" oninput="validatePrep()" style="margin-bottom: 10px; display: none;">
+                    <input type="text" id="driver3" placeholder="Conducteur 3 (Ex: Sgt Blanc)" oninput="validatePrep()" style="display: none;">
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION CONFIGURATION -->
+        <div class="card">
+            <h3 class="card-title">2. Configuration Convoi</h3>
+            
+            <div class="input-group">
+                <label for="immatCamion">Immatriculation Camion</label>
+                <input type="text" id="immatCamion" placeholder="Ex: M-123456" oninput="validatePrep()">
+            </div>
+
+            <div class="toggle-row">
+                <label for="hasTrailer">Remorque attachée</label>
+                <label class="switch">
+                    <input type="checkbox" id="hasTrailer" onchange="updateUI(); calculateTotal()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="toggle-row">
+                <label for="hasContCamion">Conteneur sur Camion (1.9t)</label>
+                <label class="switch">
+                    <input type="checkbox" id="hasContCamion" onchange="updateUI(); calculateTotal()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="input-group" id="groupNumContCamion" style="display:none; margin-top: 10px; margin-bottom: 15px; padding-left: 10px; border-left: 3px solid var(--primary);">
+                <label for="numContCamion">Numéro Conteneur Camion</label>
+                <input type="text" id="numContCamion" placeholder="Ex: WLS-001">
+            </div>
+
+            <div class="toggle-row" id="groupContRemorque" style="display:none;">
+                <label for="hasContRemorque">Conteneur sur Remorque (1.9t)</label>
+                <label class="switch">
+                    <input type="checkbox" id="hasContRemorque" onchange="updateUI(); calculateTotal()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="input-group" id="groupNumContRemorque" style="display:none; margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--primary);">
+                <label for="numContRemorque">Numéro Conteneur Remorque</label>
+                <input type="text" id="numContRemorque" placeholder="Ex: WLS-002">
+            </div>
+        </div>
+
+        <!-- SECTION FRET -->
+        <div class="card" id="cardFret" style="display:none;">
+            <h3 class="card-title">3. Chargement (Fret)</h3>
+            
+            <div id="panelFretCamion" style="display:none;">
+                <label style="color: var(--text-muted); margin-bottom: 10px;">Camion</label>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Obus (42kg)</label>
+                        <input type="number" id="obusCamion" value="0" min="0" oninput="calculateTotal()" onclick="this.select()">
+                    </div>
+                    <div class="input-group">
+                        <label>Charges (5kg)</label>
+                        <input type="number" id="chargeCamion" value="0" min="0" oninput="calculateTotal()" onclick="this.select()">
+                    </div>
+                </div>
+            </div>
+
+            <div id="panelFretRemorque" style="display:none;">
+                <label style="color: var(--text-muted); margin-bottom: 10px;">Remorque</label>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Obus (42kg)</label>
+                        <input type="number" id="obusRemorque" value="0" min="0" oninput="calculateTotal()" onclick="this.select()">
+                    </div>
+                    <div class="input-group">
+                        <label>Charges (5kg)</label>
+                        <input type="number" id="chargeRemorque" value="0" min="0" oninput="calculateTotal()" onclick="this.select()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION PTAC & DÉPART -->
+        <div class="card" style="position: sticky; bottom: 15px; z-index: 50;">
+            <div class="ptac-container">
+                <div style="font-size: 0.9rem; color: var(--text-muted);">Poids Total Autorisé en Charge (PTAC)</div>
+                <div class="ptac-value" id="weightResult">18.30 t</div>
+                <div class="ptac-status text-success" id="weightStatus">✓ DÉPART AUTORISÉ</div>
+                
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="weightBar"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-top: 5px; color: var(--text-muted);">
+                    <span>0t</span>
+                    <span>Max: 44.00t</span>
+                </div>
+            </div>
+
+            <button id="btnStart" class="btn-success" style="margin-top: 15px;" onclick="startMission()" disabled>
+                INITIER MISSION
+            </button>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- ÉCRAN 2 : MISSION EN COURS -->
+    <!-- ========================================== -->
+    <main id="screen-mission" class="screen">
+        <div class="card" style="text-align: center; padding: 30px 15px;">
+            <h3 class="card-title" style="border: none; margin-bottom: 5px;">TEMPS DE MISSION</h3>
+            
+            <div class="status-badge" id="currentStatusBadge">EN MOUVEMENT</div>
+            <div class="chrono-display" id="timer" style="margin-top: 0;">00:00:00</div>
+            
+            <div style="text-align: left; margin-top: 20px;">
+                <h4 style="color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; font-size: 0.9rem;">État de l'équipage</h4>
+                <div id="missionCrewContainer">
+                    <!-- Généré dynamiquement -->
+                </div>
+            </div>
+
+            <div style="margin-top: 30px; display: flex; flex-direction: column; gap: 15px;">
+                <button class="btn-warning" id="btnPause" onclick="togglePause()">⏸ PAUSE GÉNÉRALE</button>
+                <button class="btn-outline" onclick="showPM()">🛡 MODE CONTRÔLE PM</button>
+            </div>
+        </div>
+
+        <button class="btn-danger" style="margin-top: 20px;" onclick="stopMission()">⏹ CLÔTURER LA MISSION</button>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- ÉCRAN 3 : CONTRÔLE PM (POLICE MILITAIRE) -->
+    <!-- ========================================== -->
+    <main id="screen-pm" class="screen">
+        <div class="card">
+            <h3 class="card-title" style="text-align: center; font-weight: 800; font-size: 1.4rem;">CONTRÔLE PM</h3>
+            
+            <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid var(--border); margin-bottom: 20px;">
+                <span style="font-size: 1rem; color: var(--text-muted);">POIDS TOTAL VÉHICULE</span>
+                <div style="font-size: 3rem; font-weight: 900;" id="pmTotalWeight">00.00 t</div>
+                <div id="pmCompliance" style="font-size: 1.2rem; font-weight: bold; padding: 10px; border-radius: 8px; margin-top: 10px;" class="text-success">
+                    CONFORME (≤ 44.00t)
+                </div>
+            </div>
+
+            <h4 style="color: var(--text-muted); margin-bottom: 10px;">Détails des masses déclarées</h4>
+            <div class="pm-data">
+                <div class="pm-box">
+                    <span>Camion (Tare)</span>
+                    <strong>18.30 t</strong>
+                </div>
+                <div class="pm-box">
+                    <span>Remorque (Tare)</span>
+                    <strong id="pmRemorque">0.00 t</strong>
+                </div>
+                <div class="pm-box">
+                    <span>Conteneurs (Total)</span>
+                    <strong id="pmConteneurs">0.00 t</strong>
+                </div>
+                <div class="pm-box">
+                    <span>Fret (Total)</span>
+                    <strong id="pmFret">0.00 t</strong>
+                </div>
+            </div>
+
+            <div class="pm-box" style="margin-top: 10px;">
+                <span>Équipage déclaré</span>
+                <strong id="pmDrivers">Non renseigné</strong>
+            </div>
+
+            <button class="btn-primary" style="margin-top: 30px;" onclick="closePM()">RETOUR CARNET DE BORD</button>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- ÉCRAN 4 : HISTORIQUE DES MISSIONS -->
+    <!-- ========================================== -->
+    <main id="screen-history" class="screen">
+        <div class="card">
+            <h3 class="card-title">ARCHIVES LOCALES</h3>
+            <div id="historyContainer" style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+                <!-- Les missions seront injectées ici par JS -->
+            </div>
+            <button class="btn-primary" onclick="closeHistory()">RETOUR PRÉPARATION</button>
+            <button class="btn-outline" style="margin-top: 15px; color: var(--danger); border-color: var(--danger);" onclick="clearHistory()">EFFACER TOUTES LES ARCHIVES</button>
+        </div>
+    </main>
+
+    <!-- MODALE DE FIN DE MISSION -->
+    <div id="customModal" class="modal-overlay">
+        <div class="card modal-content">
+            <h3 class="text-danger" style="margin-bottom: 15px;">⚠️ CLÔTURER MISSION</h3>
+            <p style="margin-bottom: 25px;">Confirmez-vous la fin de la mission ?<br>Le journal sera clôturé et la mission archivée localement.</p>
+            <div class="grid-2">
+                <button class="btn-outline" onclick="cancelStopMission()">ANNULER</button>
+                <button class="btn-danger" onclick="confirmStopMission()">CLÔTURER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE EFFACER HISTORIQUE -->
+    <div id="modalHistoryClear" class="modal-overlay">
+        <div class="card modal-content">
+            <h3 class="text-danger" style="margin-bottom: 15px;">⚠️ EFFACER ARCHIVES</h3>
+            <p style="margin-bottom: 25px;">Cette action supprimera tout l'historique enregistré sur cet appareil de manière irréversible. Confirmez-vous ?</p>
+            <div class="grid-2">
+                <button class="btn-outline" onclick="document.getElementById('modalHistoryClear').classList.remove('active')">ANNULER</button>
+                <button class="btn-danger" onclick="confirmClearHistory()">EFFACER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- --- SCRIPTS JS --- -->
+    <script>
+        // --- CONSTANTES ---
+        const TARE_CAMION = 18.30;
+        const TARE_REMORQUE = 5.30;
+        const TARE_CONTENEUR = 1.90;
+        const POIDS_OBUS = 0.042; // 42 kg = 0.042 t
+        const POIDS_CHARGE = 0.005; // 5 kg = 0.005 t
+        const LIMITE_MAX = 44.00;
+
+        // --- VARIABLES D'ÉTAT ---
+        let totalWeight = 0;
+        let isOverload = false;
+        
+        let timerInterval;
+        let seconds = 0;
+        let isPaused = false;
+        let isTacticalMode = false;
+        let activeCrew = [];
+
+        // --- OUTILS ---
+        function formatTime(s) {
+            const h = Math.floor(s / 3600).toString().padStart(2, '0');
+            const m = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
+            const sec = (s % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        }
+
+        // --- NAVIGATION ENTRE ÉCRANS ---
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // --- LOGIQUE PRÉPARATION (UI) ---
+        function updateCrewInputs() {
+            const count = parseInt(document.querySelector('input[name="crewCount"]:checked').value);
+            document.getElementById('driver2').style.display = count >= 2 ? 'block' : 'none';
+            document.getElementById('driver3').style.display = count >= 3 ? 'block' : 'none';
+            validatePrep();
+        }
+
+        function updateUI() {
+            const hasTrailer = document.getElementById('hasTrailer').checked;
+            const groupContRemorque = document.getElementById('groupContRemorque');
+            
+            if (hasTrailer) {
+                groupContRemorque.style.display = 'flex';
+            } else {
+                groupContRemorque.style.display = 'none';
+                // Reset valeurs remorque si on la détache
+                document.getElementById('hasContRemorque').checked = false;
+                document.getElementById('numContRemorque').value = "";
+            }
+
+            const hasContCamion = document.getElementById('hasContCamion').checked;
+            const hasContRemorque = document.getElementById('hasContRemorque').checked;
+
+            // Affichage dynamique des numéros de conteneur
+            document.getElementById('groupNumContCamion').style.display = hasContCamion ? 'block' : 'none';
+            document.getElementById('groupNumContRemorque').style.display = hasContRemorque ? 'block' : 'none';
+
+            // Affichage dynamique des zones de Fret
+            const panelFretCamion = document.getElementById('panelFretCamion');
+            const panelFretRemorque = document.getElementById('panelFretRemorque');
+            const cardFret = document.getElementById('cardFret');
+
+            cardFret.style.display = (hasContCamion || hasContRemorque) ? 'block' : 'none';
+            panelFretCamion.style.display = hasContCamion ? 'block' : 'none';
+            panelFretRemorque.style.display = hasContRemorque ? 'block' : 'none';
+
+            // Gestion de la bordure de séparation si les deux conteneurs sont présents
+            if (hasContCamion && hasContRemorque) {
+                panelFretRemorque.style.marginTop = '15px';
+                panelFretRemorque.style.borderTop = '1px dashed var(--border)';
+                panelFretRemorque.style.paddingTop = '15px';
+            } else {
+                panelFretRemorque.style.marginTop = '0';
+                panelFretRemorque.style.borderTop = 'none';
+                panelFretRemorque.style.paddingTop = '0';
+            }
+
+            // Remise à zéro des frets si le conteneur est retiré
+            if (!hasContCamion) {
+                document.getElementById('obusCamion').value = 0;
+                document.getElementById('chargeCamion').value = 0;
+            }
+            if (!hasContRemorque) {
+                document.getElementById('obusRemorque').value = 0;
+                document.getElementById('chargeRemorque').value = 0;
+            }
+        }
+
+        // --- CALCUL DU POIDS ---
+        function calculateTotal() {
+            let weight = TARE_CAMION;
+
+            // Ajout Remorque & Conteneurs
+            if (document.getElementById('hasTrailer').checked) weight += TARE_REMORQUE;
+            if (document.getElementById('hasContCamion').checked) weight += TARE_CONTENEUR;
+            if (document.getElementById('hasContRemorque').checked) weight += TARE_CONTENEUR;
+
+            // Ajout Fret Camion
+            weight += (parseInt(document.getElementById('obusCamion').value) || 0) * POIDS_OBUS;
+            weight += (parseInt(document.getElementById('chargeCamion').value) || 0) * POIDS_CHARGE;
+
+            // Ajout Fret Remorque
+            weight += (parseInt(document.getElementById('obusRemorque').value) || 0) * POIDS_OBUS;
+            weight += (parseInt(document.getElementById('chargeRemorque').value) || 0) * POIDS_CHARGE;
+
+            totalWeight = weight;
+            updateWeightDisplay();
+        }
+
+        function updateWeightDisplay() {
+            const display = document.getElementById('weightResult');
+            const status = document.getElementById('weightStatus');
+            const bar = document.getElementById('weightBar');
+            
+            display.innerText = totalWeight.toFixed(2) + " t";
+
+            // Calcul du pourcentage pour la jauge
+            let percent = (totalWeight / LIMITE_MAX) * 100;
+            if (percent > 100) percent = 100;
+            bar.style.width = percent + "%";
+
+            // Vérification surcharge
+            if (totalWeight > LIMITE_MAX) {
+                display.className = "ptac-value text-danger";
+                status.className = "ptac-status text-danger";
+                status.innerText = "🚨 REFUSÉ : SURCHARGE";
+                bar.style.backgroundColor = "var(--danger)";
+                isOverload = true;
+            } else {
+                display.className = "ptac-value"; // Reset couleur (géré par le thème)
+                status.className = "ptac-status text-success";
+                status.innerText = "✓ DÉPART AUTORISÉ";
+                
+                // Jauge devient orange si on s'approche de la limite (> 40t)
+                if(totalWeight > 40) {
+                    bar.style.backgroundColor = "var(--warning)";
+                } else {
+                    bar.style.backgroundColor = "var(--success)";
+                }
+                
+                isOverload = false;
+            }
+
+            validatePrep();
+        }
+
+        function validatePrep() {
+            const count = parseInt(document.querySelector('input[name="crewCount"]:checked').value);
+            let allDriversFilled = true;
+            
+            for (let i = 1; i <= count; i++) {
+                if (document.getElementById('driver' + i).value.trim() === "") {
+                    allDriversFilled = false;
+                    break;
+                }
+            }
+
+            const immatFilled = document.getElementById('immatCamion').value.trim() !== "";
+
+            const btn = document.getElementById('btnStart');
+            btn.disabled = isOverload || !allDriversFilled || !immatFilled;
+        }
+
+        // --- LOGIQUE MISSION (CHRONOMÈTRE) ---
+        function startMission() {
+            const count = parseInt(document.querySelector('input[name="crewCount"]:checked').value);
+            activeCrew = [];
+            for (let i = 1; i <= count; i++) {
+                activeCrew.push({
+                    id: i,
+                    name: document.getElementById('driver' + i).value.trim(),
+                    isDriving: (i === 1), // Le conducteur 1 prend le volant par défaut
+                    driveTime: 0,
+                    restTime: 0
+                });
+            }
+            renderMissionCrew();
+
+            switchScreen('screen-mission');
+            timerInterval = setInterval(updateTimer, 1000);
+            updateStatusBadge(true);
+        }
+
+        function updateTimer() {
+            seconds++;
+            document.getElementById('timer').innerText = formatTime(seconds);
+
+            // Mise à jour des temps individuels
+            activeCrew.forEach(member => {
+                if (!isPaused && member.isDriving) {
+                    member.driveTime++;
+                } else {
+                    member.restTime++;
+                }
+            });
+            
+            // Mise à jour de l'affichage individuel (sans redessiner tout le DOM)
+            activeCrew.forEach(member => {
+                const elDrive = document.getElementById(`crew-drive-${member.id}`);
+                const elRest = document.getElementById(`crew-rest-${member.id}`);
+                if (elDrive) elDrive.innerText = formatTime(member.driveTime);
+                if (elRest) elRest.innerText = formatTime(member.restTime);
+            });
+        }
+
+        function renderMissionCrew() {
+            const container = document.getElementById('missionCrewContainer');
+            container.innerHTML = activeCrew.map(member => `
+                <div class="crew-member-card ${member.isDriving && !isPaused ? 'is-driving' : ''}">
+                    <div class="crew-badge ${member.isDriving && !isPaused ? 'driving' : 'resting'}">
+                        ${member.isDriving && !isPaused ? 'AU VOLANT' : 'EN REPOS'}
+                    </div>
+                    <strong style="font-size:1.1rem;">${member.name}</strong>
+                    <div class="crew-stats">
+                        <span style="color: ${member.isDriving && !isPaused ? 'var(--success)' : 'inherit'}; font-weight: bold;">
+                            Conduite: <span id="crew-drive-${member.id}">${formatTime(member.driveTime)}</span>
+                        </span> 
+                        <span style="margin-left: 10px;">
+                            Repos: <span id="crew-rest-${member.id}">${formatTime(member.restTime)}</span>
+                        </span>
+                    </div>
+                    ${!member.isDriving && activeCrew.length > 1 ? `<button class="btn-primary btn-switch" onclick="switchDriver(${member.id})">PRENDRE LE VOLANT</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function switchDriver(id) {
+            activeCrew.forEach(member => {
+                member.isDriving = (member.id === id);
+            });
+            
+            if (isPaused) {
+                togglePause(); // Cela remet isPaused à false et met à jour
+            } else {
+                renderMissionCrew(); // Redessine pour changer les badges
+            }
+        }
+
+        function togglePause() {
+            const btnPause = document.getElementById('btnPause');
+            
+            if (isPaused) {
+                // Reprise
+                isPaused = false;
+                updateStatusBadge(true);
+                btnPause.innerText = "⏸ PAUSE GÉNÉRALE";
+                btnPause.className = "btn-warning";
+            } else {
+                // Pause : tout le monde passe en repos
+                isPaused = true;
+                updateStatusBadge(false);
+                btnPause.innerText = "▶ REPRENDRE MISSION";
+                btnPause.className = "btn-success";
+            }
+            renderMissionCrew(); // Met à jour l'affichage des badges "EN REPOS"
+        }
+
+        function updateStatusBadge(isActive) {
+            const badge = document.getElementById('currentStatusBadge');
+            if(isActive) {
+                badge.innerText = "EN MOUVEMENT";
+                if(!isTacticalMode) badge.style.backgroundColor = "var(--success)";
+            } else {
+                badge.innerText = "VÉHICULE À L'ARRÊT";
+                if(!isTacticalMode) badge.style.backgroundColor = "var(--warning)";
+                if(!isTacticalMode) badge.style.color = "#000";
+            }
+        }
+
+        function stopMission() {
+            // Affiche la modale personnalisée
+            document.getElementById('customModal').classList.add('active');
+        }
+
+        function cancelStopMission() {
+            document.getElementById('customModal').classList.remove('active');
+        }
+
+        function confirmStopMission() {
+            clearInterval(timerInterval);
+            document.getElementById('customModal').classList.remove('active');
+            
+            // --- SAUVEGARDE DE LA MISSION ---
+            let driversData = activeCrew.map(member => 
+                `${member.name} (Cond: ${formatTime(member.driveTime)} / Repos: ${formatTime(member.restTime)})`
+            );
+
+            const missionData = {
+                date: new Date().toLocaleString('fr-FR'),
+                immat: document.getElementById('immatCamion').value.trim(),
+                drivers: driversData.join("<br>"),
+                duration: document.getElementById('timer').innerText,
+                weight: totalWeight.toFixed(2),
+                compliant: totalWeight <= LIMITE_MAX
+            };
+
+            // Récupérer et mettre à jour le localStorage
+            let history = JSON.parse(localStorage.getItem('wls_missions') || '[]');
+            history.unshift(missionData); // Ajoute en début de liste
+            localStorage.setItem('wls_missions', JSON.stringify(history));
+
+            // --------------------------------
+            
+            // Réinitialisation simple
+            seconds = 0;
+            isPaused = false;
+            activeCrew = [];
+            document.getElementById('timer').innerText = "00:00:00";
+            
+            // Réinitialiser les champs de saisie
+            document.getElementById('driver1').value = "";
+            document.getElementById('driver2').value = "";
+            document.getElementById('driver3').value = "";
+            document.getElementById('immatCamion').value = "";
+            document.getElementById('numContCamion').value = "";
+            document.getElementById('numContRemorque').value = "";
+            document.getElementById('obusCamion').value = 0;
+            document.getElementById('chargeCamion').value = 0;
+            document.getElementById('obusRemorque').value = 0;
+            document.getElementById('chargeRemorque').value = 0;
+            
+            // Retour écran 1
+            switchScreen('screen-prep');
+            validatePrep();
+            calculateTotal(); // Recalculer le total avec les champs remis à zéro
+        }
+
+        // --- LOGIQUE HISTORIQUE (ARCHIVES) ---
+        function showHistory() {
+            switchScreen('screen-history');
+            renderHistory();
+        }
+
+        function closeHistory() {
+            switchScreen('screen-prep');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyContainer');
+            const history = JSON.parse(localStorage.getItem('wls_missions') || '[]');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding: 20px 0;">Aucune mission archivée.</p>';
+                return;
+            }
+
+            container.innerHTML = history.map(mission => `
+                <div class="pm-box" style="text-align: left;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:10px;">
+                        <strong>${mission.date}</strong>
+                        <span class="${mission.compliant ? 'text-success' : 'text-danger'}" style="font-weight:bold; font-size:0.9rem;">
+                            ${mission.compliant ? '✓ CONFORME' : '❌ SURCHARGE'}
+                        </span>
+                    </div>
+                    <div style="margin-bottom: 5px;"><span style="display:inline; color:var(--text-muted);">Camion :</span> <strong>${mission.immat}</strong></div>
+                    <div style="margin-bottom: 5px; font-size: 0.9rem;"><span style="display:inline; color:var(--text-muted);">Équipage :</span><br> ${mission.drivers}</div>
+                    <div style="margin-bottom: 5px;"><span style="display:inline; color:var(--text-muted);">Durée globale :</span> <strong>${mission.duration}</strong></div>
+                    <div><span style="display:inline; color:var(--text-muted);">PTAC au départ :</span> ${mission.weight} t</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            document.getElementById('modalHistoryClear').classList.add('active');
+        }
+
+        function confirmClearHistory() {
+            localStorage.removeItem('wls_missions');
+            document.getElementById('modalHistoryClear').classList.remove('active');
+            renderHistory();
+        }
+
+        // --- LOGIQUE MODE POLICE MILITAIRE (PM) ---
+        function showPM() {
+            switchScreen('screen-pm');
+
+            // Injection des valeurs calculées
+            document.getElementById('pmTotalWeight').innerText = totalWeight.toFixed(2) + " t";
+            
+            let contWeight = 0;
+            if (document.getElementById('hasContCamion').checked) contWeight += TARE_CONTENEUR;
+            if (document.getElementById('hasContRemorque').checked) contWeight += TARE_CONTENEUR;
+            document.getElementById('pmConteneurs').innerText = contWeight.toFixed(2) + " t";
+
+            let remorqueWeight = document.getElementById('hasTrailer').checked ? TARE_REMORQUE : 0;
+            document.getElementById('pmRemorque').innerText = remorqueWeight.toFixed(2) + " t";
+
+            let fretTotal = totalWeight - TARE_CAMION - remorqueWeight - contWeight;
+            document.getElementById('pmFret').innerText = fretTotal.toFixed(2) + " t";
+
+            // Récupérer tous les conducteurs actifs et leurs stats
+            let driversHTML = activeCrew.map(member => 
+                `<strong>${member.name}</strong><br>Conduite: ${formatTime(member.driveTime)} | Repos: ${formatTime(member.restTime)}`
+            ).join("<hr style='margin: 8px 0; border: 0; border-top: 1px solid var(--border);'>");
+            document.getElementById('pmDrivers').innerHTML = driversHTML;
+
+            // Affichage Conformité
+            const compliance = document.getElementById('pmCompliance');
+            if (totalWeight <= LIMITE_MAX) {
+                compliance.innerText = "✓ CONFORME (≤ 44.00t)";
+                compliance.className = "text-success";
+                compliance.style.backgroundColor = isTacticalMode ? "transparent" : "#d1e7dd";
+            } else {
+                compliance.innerText = "❌ NON CONFORME (> 44.00t)";
+                compliance.className = "text-danger";
+                compliance.style.backgroundColor = isTacticalMode ? "transparent" : "#f8d7da";
+            }
+        }
+
+        function closePM() {
+            switchScreen('screen-mission');
+        }
+
+        // --- MODE TACTIQUE (LUMIÈRE ROUGE) ---
+        function toggleTacticalMode() {
+            isTacticalMode = !isTacticalMode;
+            document.body.classList.toggle('tactical-mode');
+            
+            const icon = document.getElementById('tacticalIcon');
+            if (isTacticalMode) {
+                icon.innerText = "👁"; // Icône d'état actif
+            } else {
+                icon.innerText = "🔴";
+            }
+            
+            // Forcer le rafraichissement visuel de certains éléments si nécessaire
+            updateWeightDisplay();
+            updateStatusBadge(!isPaused);
+        }
+
+        // --- INITIALISATION ---
+        // Lancer un premier calcul au chargement
+        updateUI();
+        calculateTotal();
+
+    </script>
+</body>
+</html>
+
+
+
+```
